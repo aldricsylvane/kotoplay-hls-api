@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#08090b" />
+    <meta
+      name="description"
+      content="KotoPlay HLS reader: search the public KotoPlay catalogue, pick an episode, and watch the verified MegaPlay HLS stream with subtitles."
+    />
+    <title>KOTO PLAY — verified KotoPlay HLS reader</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#/">
+          <span class="brand-mark">KOTO</span>PLAY
+          <small>HLS reader</small>
+        </a>
+        <form id="search-form" class="search" role="search">
+          <input
+            id="q"
+            name="q"
+            type="search"
+            placeholder="Search KotoPlay — title, romaji or English…"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Search KotoPlay"
+          />
+          <button type="submit">Search</button>
+        </form>
+        <span class="live-pill"><span class="live-dot"></span> PUBLIC · HLS</span>
+      </header>
+
+      <main id="view" class="view" tabindex="-1"></main>
+
+      <footer class="foot">
+        <p><strong>KOTO PLAY</strong> · public KotoPlay catalogue + verified MegaPlay HLS relay.</p>
+        <p class="foot-note">
+          This is an independent reader. It does not host video files. Playback URLs are signed,
+          short-lived and proxied for CORS, byte ranges and subtitle delivery.
+        </p>
+      </footer>
+    </div>
+
+    <script src="/vendor/hls.min.js"></script>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
