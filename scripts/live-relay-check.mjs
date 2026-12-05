@@ -73,7 +73,7 @@ try {
 
   const subtitle = await text(new URL(source.subtitles[0].relay_url, app.base));
   assert.match(subtitle.text, /^WEBVTT/);
-  assert.match(subtitle.text, /^\d{2}:\d{2}[.:]\d{3} -->/m);
+  assert.match(subtitle.text, /^\d{2}:\d{2}(?::\d{2})?[.,]\d{3} -->/m);
 
   console.log(
     `PASS signed relay: ${source.variants.length} variant(s), ${source.subtitles.length} subtitle(s), ` +

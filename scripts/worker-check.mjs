@@ -124,7 +124,7 @@ async function checkRelayChain(source) {
 
   const subtitle = await text(new URL(source.subtitles[0].relay_url, BASE));
   assert.match(subtitle.text, /^WEBVTT/);
-  assert.match(subtitle.text, /^\d{2}:\d{2}[.:]\d{3} -->/m);
+  assert.match(subtitle.text, /^\d{2}:\d{2}(?::\d{2})?[.,]\d{3} -->/m);
 
   console.log(
     `PASS relay chain: master + variant + ${bytes.length}-byte TS range segment + WebVTT subtitles`,
