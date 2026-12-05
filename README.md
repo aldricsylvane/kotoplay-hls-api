@@ -4,8 +4,12 @@ Public, zero-dependency reader for the [KotoPlay](https://kotoplay.to/) anime
 catalogue plus a verified HLS resolver: search, trending, series, episodes and a
 signed media relay that plays the real MegaPlay streams in the browser.
 
-- **Public preview:** <https://kotoplay-hls-api-za00e5-preview.freebuff.site>
-- **Public production:** <https://kotoplay-hls-api-za00e5.freebuff.site>
+- **Live preview:** published Sites preview environment
+- **Live production:** published Sites production environment
+
+The live deployment URLs are shown in the Sites project panel. The code itself
+is plain Node + a Cloudflare Worker module with no platform SDK or generated
+boilerplate.
 
 ## How it works
 
@@ -56,7 +60,7 @@ node --test                          # 15 offline tests
 node scripts/live-check.mjs          # live KotoPlay → MegaPlay → HLS chain
 node scripts/live-relay-check.mjs     # live signed Node relay chain
 node scripts/worker-check.mjs         # running worker/Site end-to-end check
-BASE_URL=https://kotoplay-hls-api-za00e5-preview.freebuff.site node scripts/worker-check.mjs
+BASE_URL=<public site URL> node scripts/worker-check.mjs
 ```
 
 `scripts/worker-check.mjs` checks health, static UI, trending, search, series,
@@ -67,7 +71,7 @@ segment → WebVTT subtitle and asserts same-origin relay URLs, HTTP 206,
 
 ## Deployment
 
-The Worker is deployed to Freebuff Sites with `sites.manifest.json`:
+The Worker deploys to Cloudflare-compatible Sites hosting with `sites.manifest.json`:
 
 ```sh
 bun run worker:build
