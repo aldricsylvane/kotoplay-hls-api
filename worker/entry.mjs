@@ -32,10 +32,7 @@ function getRelaySecret(env) {
   const secret = env?.RELAY_SECRET;
 
   if (typeof secret !== 'string' || secret.length < 32) {
-    throw apiError(
-      'SERVER_UNAVAILABLE',
-      'Relay signing secret is not configured.',
-    );
+    throw apiError('SERVER_UNAVAILABLE', 'Relay signing secret is not configured.');
   }
 
   return secret;
@@ -78,10 +75,7 @@ function base64UrlEncode(bytes) {
     binary += String.fromCharCode(view[index]);
   }
 
-  return btoa(binary)
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 function base64UrlDecode(value) {
@@ -128,24 +122,18 @@ function equalConstant(a, b) {
 
 async function encode(value, secret, kind = 'segment') {
   const payload = base64UrlEncode(
-    encoder.encode(
-      JSON.stringify({
-        v: value,
-        e: Date.now() + TTL_MS,
-        k: kind,
-      }),
-    ),
+    encoder.encode(JSON.stringify({
+      v: value,
+      e: Date.now() + TTL_MS,
+      k: kind,
+    })),
   );
 
   return `${payload}.${(await sign(payload, secret)).slice(0, 22)}`;
 }
 
 async function decode(token, secret) {
-  if (
-    typeof token !== 'string' ||
-    token.length === 0 ||
-    token.length > 8192
-  ) {
+  if (typeof token !== 'string' || token.length === 0 || token.length > 8192) {
     return null;
   }
 
@@ -166,12 +154,7 @@ async function decode(token, secret) {
     return null;
   }
 
-  if (
-    !data ||
-    typeof data.v !== 'string' ||
-    !Number.isFinite(data.e) ||
-    data.e < Date.now()
-  ) {
+  if (!data || typeof data.v !== 'string' || !Number.isFinite(data.e) || data.e < Date.now()) {
     return null;
   }
 
@@ -187,9 +170,7 @@ function extensionFor(upstreamUrl, kind) {
   if (kind === 'subtitle') return '.vtt';
 
   try {
-    const match = /\.([a-z0-9]{2,5})$/i.exec(
-      new URL(upstreamUrl).pathname,
-    );
+    const match = /\.([a-z0-9]{2,5})$/i.exec(new URL(upstreamUrl).pathname);
 
     if (match && SEGMENT_EXTENSIONS.has(match[1].toLowerCase())) {
       return `.${match[1].toLowerCase()}`;
@@ -206,11 +187,7 @@ function upstreamKind(kind) {
 }
 
 async function relayUrl(upstreamUrl, kind = 'segment', secret) {
-  return `/stream/${await encode(
-    upstreamUrl,
-    secret,
-    upstreamKind(kind),
-  )}${extensionFor(upstreamUrl, kind)}`;
+  return `/stream/${await encode(upstreamUrl, secret, upstreamKind(kind))}${extensionFor(upstreamUrl, kind)}`;
 }
 
 function segmentType(upstreamUrl) {
@@ -231,21 +208,18 @@ async function applyRelay(result, secret) {
     (result.sources ?? []).map(async (source) => ({
       ...source,
       relay_url: await relayUrl(source.url, 'manifest', secret),
-
       variants: await Promise.all(
         (source.variants ?? []).map(async (variant) => ({
           ...variant,
           relay_url: await relayUrl(variant.url, 'manifest', secret),
         })),
       ),
-
       subtitles: await Promise.all(
         (source.subtitles ?? []).map(async (subtitle) => ({
           ...subtitle,
           relay_url: await relayUrl(subtitle.url, 'subtitle', secret),
         })),
       ),
-
       audio: await Promise.all(
         (source.audio ?? []).map(async (track) => ({
           ...track,
@@ -260,10 +234,7 @@ async function applyRelay(result, secret) {
 
 async function fetchMedia(url, range, method = 'GET') {
   if (!isSafeMediaUrl(url)) {
-    throw apiError(
-      'UPSTREAM_FAILURE',
-      'The media URL is not a public HTTPS host.',
-    );
+    throw apiError('UPSTREAM_FAILURE', 'The media URL is not a public HTTPS host.');
   }
 
   let response;
@@ -287,17 +258,11 @@ async function fetchMedia(url, range, method = 'GET') {
   }
 
   if (!isSafeMediaUrl(new URL(response.url || url))) {
-    throw apiError(
-      'UPSTREAM_FAILURE',
-      'The media CDN redirected to an unsafe host.',
-    );
+    throw apiError('UPSTREAM_FAILURE', 'The media CDN redirected to an unsafe host.');
   }
 
   if (response.status >= 400) {
-    throw apiError(
-      'UPSTREAM_FAILURE',
-      `The media CDN returned HTTP ${response.status}.`,
-    );
+    throw apiError('UPSTREAM_FAILURE', `The media CDN returned HTTP ${response.status}.`);
   }
 
   return response;
@@ -307,19 +272,12 @@ async function serveStream(request, token, secret) {
   const saved = await decode(token, secret);
 
   if (!saved) {
-    throw apiError(
-      'RELAY_LINK_EXPIRED',
-      'This playback link expired. Resolve the episode again.',
-    );
+    throw apiError('RELAY_LINK_EXPIRED', 'This playback link expired. Resolve the episode again.');
   }
 
   const upstream = new URL(saved.url);
 
-  if (
-    saved.kind === 'manifest' ||
-    saved.kind === 'audio' ||
-    saved.kind === 'subtitle'
-  ) {
+  if (saved.kind === 'manifest' || saved.kind === 'audio' || saved.kind === 'subtitle') {
     const response = await fetchMedia(upstream.href, null, 'GET');
     const text = await response.text();
 
@@ -367,8 +325,7 @@ async function serveStream(request, token, secret) {
     'content-type': segmentType(response.url || upstream.href),
     'cache-control': 'no-store',
     'access-control-allow-origin': '*',
-    'access-control-expose-headers':
-      'content-length, content-range, accept-ranges',
+    'access-control-expose-headers': 'content-length, content-range, accept-ranges',
     'x-content-type-options': 'nosniff',
     'accept-ranges': response.headers.get('accept-ranges') || 'bytes',
   });
@@ -385,9 +342,7 @@ async function serveStream(request, token, secret) {
 }
 
 async function parseJsonBody(request) {
-  const contentType = (
-    request.headers.get('content-type') ?? ''
-  ).toLowerCase();
+  const contentType = (request.headers.get('content-type') ?? '').toLowerCase();
 
   if (contentType && !contentType.includes('json')) {
     throw apiError('UNSUPPORTED_MEDIA_TYPE', 'Send application/json.');
@@ -396,19 +351,13 @@ async function parseJsonBody(request) {
   const length = Number(request.headers.get('content-length'));
 
   if (Number.isFinite(length) && length > 16 * 1024) {
-    throw apiError(
-      'PAYLOAD_TOO_LARGE',
-      'Request bodies are limited to 16 KiB.',
-    );
+    throw apiError('PAYLOAD_TOO_LARGE', 'Request bodies are limited to 16 KiB.');
   }
 
   const text = await request.text();
 
   if (text.length > 16 * 1024) {
-    throw apiError(
-      'PAYLOAD_TOO_LARGE',
-      'Request bodies are limited to 16 KiB.',
-    );
+    throw apiError('PAYLOAD_TOO_LARGE', 'Request bodies are limited to 16 KiB.');
   }
 
   try {
@@ -457,16 +406,15 @@ async function route(request, env) {
     });
   }
 
-  // TEMPORARY DIAGNOSTIC ENDPOINT.
-  // Reports secret availability without revealing its value.
+  // TEMPORARY DIAGNOSTIC: reports binding names, never secret values.
   if (path === '/debug-secret') {
-    const secret = env?.RELAY_SECRET;
-
     return json(200, {
-      hasSecret: typeof secret === 'string',
-      secretLength: typeof secret === 'string' ? secret.length : 0,
-      validLength:
-        typeof secret === 'string' && secret.length >= 32,
+      bindingNames: Object.keys(env ?? {}),
+      hasSecret: typeof env?.RELAY_SECRET === 'string',
+      secretLength:
+        typeof env?.RELAY_SECRET === 'string'
+          ? env.RELAY_SECRET.length
+          : 0,
     });
   }
 
@@ -496,44 +444,28 @@ async function route(request, env) {
   }
 
   if (path === '/metrics') {
-    return json(200, {
-      runtime: 'worker',
-      buckets: buckets.size,
-    });
+    return json(200, { runtime: 'worker', buckets: buckets.size });
   }
 
   if (path === '/trending') {
     if (request.method !== 'GET') {
       return json(405, {
-        error: {
-          code: 'METHOD_NOT_ALLOWED',
-          message: 'Use GET.',
-        },
+        error: { code: 'METHOD_NOT_ALLOWED', message: 'Use GET.' },
       });
     }
 
-    const page = Number.parseInt(
-      url.searchParams.get('page') || '1',
-      10,
-    );
-
+    const page = Number.parseInt(url.searchParams.get('page') || '1', 10);
     return json(200, await getTrending(page));
   }
 
   if (path === '/search') {
     if (request.method !== 'GET') {
       return json(405, {
-        error: {
-          code: 'METHOD_NOT_ALLOWED',
-          message: 'Use GET.',
-        },
+        error: { code: 'METHOD_NOT_ALLOWED', message: 'Use GET.' },
       });
     }
 
-    return json(
-      200,
-      await searchTitles(url.searchParams.get('q') ?? ''),
-    );
+    return json(200, await searchTitles(url.searchParams.get('q') ?? ''));
   }
 
   const seriesMatch = /^\/series\/([^/]+)$/.exec(path);
@@ -541,38 +473,24 @@ async function route(request, env) {
   if (seriesMatch) {
     if (request.method !== 'GET') {
       return json(405, {
-        error: {
-          code: 'METHOD_NOT_ALLOWED',
-          message: 'Use GET.',
-        },
+        error: { code: 'METHOD_NOT_ALLOWED', message: 'Use GET.' },
       });
     }
 
-    return json(
-      200,
-      await getSeries(decodeURIComponent(seriesMatch[1])),
-    );
+    return json(200, await getSeries(decodeURIComponent(seriesMatch[1])));
   }
 
   if (path === '/sources') {
     if (request.method !== 'POST') {
       return json(405, {
-        error: {
-          code: 'METHOD_NOT_ALLOWED',
-          message: 'Use POST.',
-        },
+        error: { code: 'METHOD_NOT_ALLOWED', message: 'Use POST.' },
       });
     }
 
     if (rateLimited(request)) {
       return json(
         429,
-        {
-          error: {
-            code: 'RATE_LIMITED',
-            message: 'Too many requests. Slow down.',
-          },
-        },
+        { error: { code: 'RATE_LIMITED', message: 'Too many requests. Slow down.' } },
         { 'retry-after': '60' },
       );
     }
@@ -580,35 +498,22 @@ async function route(request, env) {
     const secret = getRelaySecret(env);
     const payload = await parseJsonBody(request);
 
-    if (
-      !payload ||
-      typeof payload !== 'object' ||
-      Array.isArray(payload)
-    ) {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
       throw apiError('INVALID_INPUT', 'The body must be a JSON object.');
     }
 
     if (typeof payload.episode_url !== 'string') {
-      throw apiError(
-        'INVALID_INPUT',
-        '"episode_url" must be a string.',
-      );
+      throw apiError('INVALID_INPUT', '"episode_url" must be a string.');
     }
 
     const lang = payload.lang ?? 'sub';
 
     if (lang !== 'sub' && lang !== 'dub') {
-      throw apiError(
-        'INVALID_INPUT',
-        '"lang" must be "sub" or "dub".',
-      );
+      throw apiError('INVALID_INPUT', '"lang" must be "sub" or "dub".');
     }
 
     if ((payload.server ?? 'default') !== 'default') {
-      throw apiError(
-        'INVALID_INPUT',
-        '"server" must be "default" for KotoPlay.',
-      );
+      throw apiError('INVALID_INPUT', '"server" must be "default" for KotoPlay.');
     }
 
     const result = await resolveEpisode(payload.episode_url, {
@@ -620,28 +525,20 @@ async function route(request, env) {
   }
 
   const streamMatch =
-    /^\/stream\/([^/]+?)(?:\.(?:m3u8|vtt|ts|m4s|mp4|aac|m4a|key))?$/.exec(
-      path,
-    );
+    /^\/stream\/([^/]+?)(?:\.(?:m3u8|vtt|ts|m4s|mp4|aac|m4a|key))?$/.exec(path);
 
   if (streamMatch) {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return json(405, {
-        error: {
-          code: 'METHOD_NOT_ALLOWED',
-          message: 'Use GET.',
-        },
+        error: { code: 'METHOD_NOT_ALLOWED', message: 'Use GET.' },
       });
     }
 
     const secret = getRelaySecret(env);
-
     return serveStream(request, streamMatch[1], secret);
   }
 
-  if (env?.ASSETS) {
-    return env.ASSETS.fetch(request);
-  }
+  if (env?.ASSETS) return env.ASSETS.fetch(request);
 
   throw apiError('NOT_FOUND', 'No route matches this path.');
 }
